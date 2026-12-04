@@ -112,6 +112,7 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
 
         # Calibração inicial do espectrômetro
         self.spex_display = float(self.spex_display_lineEdit.text())
+        print('self.spex_display =', self.spex_display)
         
     def graph_start(self):
         self.clear()
@@ -157,38 +158,28 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
             t += 1
 
     def motor_busy(self, timeout=15.0):
+
         inicio = time.monotonic()
 
         while time.monotonic() - inicio < timeout:
             if self.arduino.in_waiting:
                 resposta = self.arduino.readline().decode(
-                "utf-8", errors="ignore"    
+                    "utf-8", errors="ignore"
                 ).strip()
-
-                if resposta:
-                    print(f"Arduino: {resposta}")  # diagnóstico
-
-                    if resposta == "DONE":
-                        return True
-                    elif resposta == "UPPER LIMIT" or "LOWER LIMIT":
-                        print("Fim de curso atingido")
-
-        raise TimeoutError("Arduino não confirmou a conclusão do movimento.")
+                if resposta in ("DONE", "UPPER LIMIT", "LOWER LIMIT"):
+                    return True
+            time.sleep(0.005)
 
     def mono_control(self, target):
-
-        steps = round((target - self.spex_display) * self.steps_per_nm)
-
+        steps = int((target - self.spex_display) * self.steps_per_nm)
         self.arduino.write(f'{steps}\r\n'.encode())
         self.motor_busy(5 + abs(steps)*0.005)
-
-        self.spex_display = target
-
+        self.spex_display = round(target, 2)
+        
     def move_to_target(self):
         try:
             wavelength = float(self.target_wavelength_lineEdit.text())
             self.mono_control(wavelength)
-
         except ValueError:
             print("Comprimento de onda inválido.")
 
@@ -196,6 +187,7 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
         return A * np.exp(-((np.array(x) - mu)**2) / (2 * sigma**2))
 
     def emission_spectrum(self):
+        self.arduino.reset_input_buffer()
         self.graph_start()        
         
         self.ini_emi_wl = float(self.wl_ini_em_lineEdit.text())
@@ -203,12 +195,10 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
         self.stp_emi_wl = float(self.wl_stp_em_lineEdit.text())
 
         mu_gaussiana = (self.fin_emi_wl + self.ini_emi_wl)/2
+        print('mu_gaussiana = ', mu_gaussiana)
 
         x_array = np.arange(self.ini_emi_wl, (self.fin_emi_wl+self.stp_emi_wl), self.stp_emi_wl)
         y_array = self.gaussian(x_array, A=self.fin_emi_wl, mu=mu_gaussiana, sigma=20)
-
-        x = self.ini_emi_wl
-        y = 0
         
         for x in x_array:
             if keyboard.is_pressed('Escape'):
@@ -219,8 +209,6 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
             self.wl_array.append(x)
             self.pl_array.append(y)
             self.dataset.setData(self.wl_array, self.pl_array, pen=None, symbol='o')
-
-            x += self.stp_emi_wl
 
             pg.Qt.QtWidgets.QApplication.processEvents()
         
@@ -237,10 +225,15 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
 
     def clear(self):
         self.graphicsView.clear()
+
+        self.wl_array = []
+        self.pl_array = []
         
     def exit(self):
+        if hasattr(self, "arduino") and self.arduino.is_open:
+            self.arduino.close()
+
         self.close()
-        self.arduino.close()
         
 if __name__ == '__main__':
     app = QtWidgets.QApplication([])
