@@ -3,8 +3,6 @@
 # revisão 19/06/2023
 
 import pyvisa as visa
-import serial
-import time
 
 class Keithley617():
     
