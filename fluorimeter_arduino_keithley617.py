@@ -130,6 +130,7 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
             self.graphicsView.clear()                
             self.wl_array = []
             self.pl_array = []
+            self.dataset = None
 
     def sample_alignment(self):
         self.arduino.reset_input_buffer()
