@@ -4,7 +4,7 @@
     Author: Marcelo Meira Faleiros
     State University of Campinas, Brazil
 
-    Revision - 14/12/26
+    Revision - 15/12/26
 """
 
 import serial
@@ -33,7 +33,11 @@ class AcquisitionThread(QThread):
     def __init__(self):
         
         super().__init__()
-        
+
+        self.wl_array = []
+        self.pl_array = []
+        self.data = ([], [])
+                
         self.running = True
 
     def motor_busy(self, timeout=15.0):
@@ -178,19 +182,29 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
             # Calibração inicial do espectrômetro
             self.thread.spex_display = float(self.spex_display_lineEdit.text())
         except Exception as e:
-            qtw.QMessageBox.critical(self, "Erro de Hardware", 
+            QtWidgets.QMessageBox.critical(self, "Erro de Hardware", 
                                     f"Falha na inicialização:\n{str(e)}")
 
     def wl_calibrate(self):
         self.thread.spex_display = float(self.calibrate_wavelength_lineEdit.text())            
 
+    
     def save(self):
         file_data, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, "Salvar espectro", "", "CSV (*.csv);;TXT (*.txt)"
         )
 
         if file_data:
-            data = np.column_stack((self.wl_array, self.pl_array))
+            # Obtém os dados diretamente do thread
+            wl_array = self.thread.wl_array
+            pl_array = self.thread.pl_array
+
+            if len(wl_array) == 0:
+                self.toast("Não existem dados para salvar.")
+                return
+
+            data = np.column_stack((wl_array, pl_array))
+
             np.savetxt(
                 file_data,
                 data,
@@ -198,6 +212,9 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
                 header="Wavelength,Intensity",
                 comments=""
             )
+
+            self.toast("Dados salvos com sucesso!")
+
 
     def move_to_target(self):
         try:
