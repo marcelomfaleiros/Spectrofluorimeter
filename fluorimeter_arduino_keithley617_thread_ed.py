@@ -78,7 +78,9 @@ class AcquisitionThread(QThread):
 
             self.signal.emit(self.wl_array.copy(), self.pl_array.copy())
 
-            self.data = self.wl_array, self.pl_array
+        self.data = self.wl_array, self.pl_array
+
+        self.finished.emit()
 
 # ==========================================
 # INTERFACE GRÁFICA
