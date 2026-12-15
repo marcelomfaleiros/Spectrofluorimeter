@@ -266,10 +266,20 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
         self.thread.spex_display = float(self.spex_display_lineEdit.text())
         self.thread.target_wavelength = float(self.target_wavelength_lineEdit.text())
         self.thread.calibrate_wavelength = self.calibrate_wavelength_lineEdit.text()
-        
-        #self.start_button.setEnabled(False)
-        #self.stop_button.setEnabled(True)
-        
+
+        #disable interface buttons while measurement is running
+        self.align_pushButton.setEnabled(False)
+        self.em_meas_pushButton.setEnabled(False)
+        self.em_clean_pushButton.setEnabled(False)
+        self.ex_clean_pushButton.setEnabled(False)
+        self.em_save_pushButton.setEnabled(False)
+        self.ex_save_pushButton.setEnabled(False)
+        self.em_exit_pushButton.setEnabled(True)
+        self.ex_exit_pushButton.setEnabled(True)
+        self.move_pushButton.setEnabled(False)
+        self.startup_pushButton.setEnabled(False)
+        self.calibrate_pushButton.setEnabled(False)
+
         self.thread.start()
 
     def graph_clear(self):

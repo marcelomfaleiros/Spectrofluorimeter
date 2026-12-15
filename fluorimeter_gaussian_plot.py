@@ -150,8 +150,6 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
             #y = -1*y
             self.wl_array.append(t)
             self.pl_array.append(y)
-            #self.wl_array = np.append(self.wl_array, t)
-            #self.pl_array = np.append(self.pl_array, y)
             self.dataset.setData(self.wl_array, self.pl_array, pen=None, symbol='x')
             pg.Qt.QtWidgets.QApplication.processEvents()
 
@@ -187,7 +185,7 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
         return A * np.exp(-((np.array(x) - mu)**2) / (2 * sigma**2))
 
     def emission_spectrum(self):
-        self.arduino.reset_input_buffer()
+        #self.arduino.reset_input_buffer()
         self.graph_start()        
         
         self.ini_emi_wl = float(self.wl_ini_em_lineEdit.text())
@@ -203,8 +201,6 @@ class Spectrofluorimeter(QtWidgets.QMainWindow):
         for x in x_array:
             if keyboard.is_pressed('Escape'):
                 break
-            self.mono_control(x) 
-            time.sleep(1)
             y = y_array[np.argmin(np.abs(x_array - x))]
             self.wl_array.append(x)
             self.pl_array.append(y)
